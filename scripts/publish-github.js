@@ -118,14 +118,26 @@ async function main() {
   git(['config', 'user.name', '刘文钦']);
   git(['config', 'user.email', authorEmail]);
   git(['add', '-A']);
+
   let hasCommit = true;
   try { git(['rev-parse', 'HEAD']); } catch { hasCommit = false; }
+  let staged = false;
+  try { git(['diff', '--cached', '--quiet']); } catch { staged = true; }
+
+  const branchProbe = await api('GET', '/repos/' + login + '/' + REPO_NAME + '/branches/main');
+  const remoteBranchExists = branchProbe.status === 200;
+
   if (!hasCommit) {
     git(['commit', '-q', '-m', 'feat: 拾鲜 · AI 冰箱食材管家（T4 赛道参赛作品）']);
     ok('已创建首个提交');
-  } else {
+  } else if (!remoteBranchExists) {
     git(['commit', '-q', '--amend', '--reset-author', '--no-edit']);
     ok('已把提交作者设为 ' + login);
+  } else if (staged) {
+    git(['commit', '-q', '-m', 'docs: 更新 README 与发布说明']);
+    ok('已提交本地改动（README 等）');
+  } else {
+    ok('本地没有新改动，直接复用已有提交');
   }
 
   // 4. 推送（令牌只进临时 askpass 文件，600 权限，用完即删）
@@ -137,11 +149,19 @@ async function main() {
   const askpass = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'shx-')), 'askpass.sh');
   fs.writeFileSync(askpass, '#!/bin/sh\ncase "$1" in\n  *sername*) echo x-access-token ;;\n  *assword*) echo \'' + TOKEN.replace(/'/g, "'\\''") + '\' ;;\nesac\n', { mode: 0o700 });
   let pushed = false;
+  const pushEnv = { GIT_ASKPASS: askpass, GIT_TERMINAL_PROMPT: '0' };
   try {
-    git(['push', '-u', 'origin', 'main'], { GIT_ASKPASS: askpass, GIT_TERMINAL_PROMPT: '0' });
+    git(['push', '-u', 'origin', 'main'], pushEnv);
     pushed = true;
   } catch (err) {
-    warn('推送失败：' + String((err.stderr || err.message) || '').split('\n').slice(-3).join(' ').trim());
+    warn('直接推送失败，尝试先合并远端改动再推一次');
+    try {
+      git(['pull', '--rebase', 'origin', 'main'], pushEnv);
+      git(['push', '-u', 'origin', 'main'], pushEnv);
+      pushed = true;
+    } catch (err2) {
+      warn('推送失败：' + String((err2.stderr || err2.message) || '').split('\n').slice(-3).join(' ').trim());
+    }
   } finally {
     try { fs.rmSync(path.dirname(askpass), { recursive: true, force: true }); } catch { /* ignore */ }
   }

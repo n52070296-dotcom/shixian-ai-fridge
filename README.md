@@ -15,10 +15,17 @@
 
 ## 在线体验
 
-- 网页版（GitHub Pages）：**https://&lt;用户名&gt;.github.io/shixian-ai-fridge/**
-- 离线版：下载仓库后双击 `index.html`（Chrome / Edge / Firefox 均可）
+👉 **https://n52070296-dotcom.github.io/shixian-ai-fridge/**
+
+| 入口 | 地址 | 说明 |
+|---|---|---|
+| 网页版（推荐） | `https://n52070296-dotcom.github.io/shixian-ai-fridge/` | GitHub Pages，手机电脑点开即用 |
+| 备用网页版 | `https://raw.githack.com/n52070296-dotcom/shixian-ai-fridge/main/index.html` | Pages 还没构建好时用，直接渲染 `index.html` |
+| 离线版 | 仓库根目录的 `index.html` → 右侧 **Download raw file** → 双击打开 | 不需要联网、不需要安装、不需要服务器 |
 
 打开后点右上角 **「载入示例数据」**，立刻有一套 8 件食材 + 历史记录可以直接演示。
+
+> **只想看作品，不想看代码？** 这一个仓库里「作品」就是根目录那个 `index.html`（单文件 71KB，CSS/JS 全在里面），双击就跑；`src/` 是给老师看代码用的等价源码，`docs/` 是文档和答辩材料。
 
 ## 截图
 
@@ -101,7 +108,7 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/<用户名>/shixian-ai-fridge.git
+git clone https://github.com/n52070296-dotcom/shixian-ai-fridge.git
 cd shixian-ai-fridge
 # 方式一：直接双击 index.html（成品，单文件）
 # 方式二：跑源码版
