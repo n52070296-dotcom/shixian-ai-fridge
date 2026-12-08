@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾鲜 · 冰箱临期食材管家</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><b>拾鲜</b><i>SHIXIAN</i></div>
+    <nav class="nav" id="nav">
+      <a class="nav-i" href="#/dashboard" data-v="dashboard"><span class="ic">01</span><span>工作台</span><span class="n" id="nDash"></span></a>
+      <a class="nav-i" href="#/upload" data-v="upload"><span class="ic">02</span><span>识别入库</span></a>
+      <a class="nav-i" href="#/fridge" data-v="fridge"><span class="ic">03</span><span>我的冰箱</span><span class="n" id="nFridge"></span></a>
+      <a class="nav-i" href="#/recipes" data-v="recipes"><span class="ic">04</span><span>今晚吃什么</span></a>
+      <a class="nav-i" href="#/shopping" data-v="shopping"><span class="ic">05</span><span>采购清单</span><span class="n" id="nShop"></span></a>
+      <a class="nav-i" href="#/stats" data-v="stats"><span class="ic">06</span><span>数据看板</span></a>
+      <a class="nav-i" href="#/settings" data-v="settings"><span class="ic">07</span><span>设置</span></a>
+      <a class="nav-i" href="#/about" data-v="about"><span class="ic">08</span><span>关于项目</span></a>
+    </nav>
+    <div class="side-foot">
+      <b>T4 · AI 应用与软件开发赛</b>
+      本地存储 · 无网络请求<br>
+      <span id="sideVer">v1.0</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="tt" id="pageTitle">工作台</span><span class="sub" id="pageSub"></span></div>
+      <div class="top-act">
+        <button class="btn sm" data-act="seed">载入示例数据</button>
+        <button class="btn pri sm" data-act="add">＋ 手动添加</button>
+      </div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div class="mback" id="modal"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script src="js/01-data.js"></script>
+<script src="js/02-views.js"></script>
+<script src="js/03-engine.js"></script>
+<script src="js/04-app.js"></script>
+
+</body>
+</html>

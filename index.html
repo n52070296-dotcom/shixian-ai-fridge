@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾鲜 · 冰箱临期食材管家</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#0B0E0C; --bg2:#0F1412; --panel:rgba(255,255,255,.022);
+  --paper:#F0EADD; --mut:#9C9789; --line:rgba(240,234,221,.13); --line2:rgba(240,234,221,.07);
+  --acc:#D06C3C; --moss:#7E9A68; --sand:#C9A227; --red:#C0523C;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--paper);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer}
+input,select,textarea{background:rgba(255,255,255,.04);border:1px solid var(--line);padding:9px 11px;outline:none;width:100%;font-size:13px;color:var(--paper)}
+input:focus,select:focus,textarea:focus{border-color:rgba(208,108,60,.6)}
+select{background-color:#111614}
+select option,select optgroup{background-color:#111614;color:#F0EADD}
+input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:#F0EADD;-webkit-box-shadow:0 0 0 1000px #111614 inset;caret-color:#F0EADD}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0B0E0C}
+::-webkit-scrollbar-thumb{background:#333B35;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#4A544C}
+input[type=range]{accent-color:#D06C3C;padding:0}
+input[type=checkbox]{accent-color:#D06C3C}
+input::placeholder{color:rgba(156,151,137,.7)}
+select{cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(240,234,221,.12)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===== 布局 ===== */
+.app{display:flex;min-height:100vh}
+.side{width:238px;flex:0 0 238px;background:var(--bg2);border-right:1px solid var(--line2);padding:24px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.logo{display:flex;align-items:baseline;gap:9px;padding:0 8px 24px}
+.logo b{font-family:var(--serif);font-size:22px;letter-spacing:.16em;font-weight:700}
+.logo i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;color:var(--mut)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-i{display:flex;align-items:center;gap:11px;padding:11px 12px;font-size:13px;color:var(--mut);border-left:2px solid transparent;transition:.18s}
+.nav-i:hover{color:var(--paper);background:rgba(255,255,255,.025)}
+.nav-i.on{color:var(--paper);border-left-color:var(--acc);background:rgba(255,255,255,.035)}
+.nav-i .ic{width:16px;text-align:center;font-family:var(--mono);font-size:11px;color:rgba(156,151,137,.5)}
+.nav-i.on .ic{color:var(--acc)}
+.nav-i .n{margin-left:auto;font-family:var(--mono);font-size:10px;color:rgba(156,151,137,.65)}
+.side-foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid var(--line2);font-size:10.5px;line-height:1.9;color:rgba(156,151,137,.7);font-family:var(--mono)}
+.side-foot b{display:block;color:var(--paper);font-weight:400;font-size:11px;margin-bottom:3px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;height:64px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(11,14,12,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line2)}
+.topbar .tt{font-family:var(--serif);font-size:17px;letter-spacing:.06em}
+.topbar .sub{font-size:11px;color:var(--mut);font-family:var(--mono);margin-left:12px}
+.top-act{display:flex;align-items:center;gap:10px}
+.view{padding:30px 32px 90px;max-width:1240px;width:100%}
+
+/* ===== 通用组件 ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid var(--line);font-size:12.5px;letter-spacing:.03em;transition:.2s;white-space:nowrap}
+.btn:hover{border-color:rgba(240,234,221,.4);background:rgba(255,255,255,.04)}
+.btn.pri{background:var(--paper);color:#0B0E0C;border-color:var(--paper);font-weight:500}
+.btn.pri:hover{background:#fff}
+.btn.ghost{border-color:transparent;color:var(--mut)}
+.btn.ghost:hover{color:var(--paper);background:rgba(255,255,255,.03)}
+.btn.sm{padding:6px 10px;font-size:11.5px}
+.btn.danger:hover{border-color:var(--red);color:#E8A08C}
+
+.card{background:var(--panel);border:1px solid var(--line2);padding:22px}
+.card.h{padding:18px 22px}
+.sec-t{font-size:11px;letter-spacing:.18em;color:var(--mut);font-family:var(--mono);margin-bottom:14px}
+h3.ct{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.03em}
+.muted{color:var(--mut)}
+.mono{font-family:var(--mono)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line2);border:1px solid var(--line2)}
+.kpi>div{background:var(--bg);padding:20px 18px}
+.kpi .v{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.2}
+.kpi .v span{font-size:13px;font-weight:400;color:var(--mut);margin-left:2px}
+.kpi .k{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.7}
+.tag{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;padding:3px 7px;border:1px solid var(--line);color:var(--mut);letter-spacing:.05em}
+.tag.acc{color:var(--acc);border-color:rgba(208,108,60,.45)}
+.tag.red{color:#DE8A72;border-color:rgba(192,82,60,.5)}
+.tag.green{color:var(--moss);border-color:rgba(126,154,104,.45)}
+.ring{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.07) 0);display:grid;place-items:center}
+.ring i{width:36px;height:36px;border-radius:50%;background:#0F1412;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--paper)}
+.empty{padding:44px 20px;text-align:center;color:var(--mut);font-size:12.5px;line-height:2;border:1px dashed var(--line)}
+.hr{height:1px;background:var(--line2);margin:18px 0}
+
+/* ===== 顶部工具条 ===== */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.toolbar input[type=search]{max-width:220px}
+.toolbar select{width:auto;min-width:130px}
+.chipf{display:inline-flex;padding:7px 13px;border:1px solid var(--line2);font-size:12px;color:var(--mut);cursor:pointer;transition:.18s}
+.chipf:hover{border-color:var(--line);color:var(--paper)}
+.chipf.on{border-color:rgba(208,108,60,.6);color:var(--acc);background:rgba(208,108,60,.08)}
+
+/* ===== 食材卡 ===== */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+.item{background:var(--panel);border:1px solid var(--line2);padding:16px;display:flex;flex-direction:column;gap:12px;transition:.18s}
+.item:hover{border-color:rgba(240,234,221,.2)}
+.item-top{display:flex;gap:13px;align-items:center}
+.item-nm{font-size:14.5px;letter-spacing:.02em}
+.item-sp{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:4px}
+.item-tags{display:flex;gap:6px;flex-wrap:wrap}
+.item-act{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:12px;margin-top:auto}
+
+/* ===== 上传 ===== */
+.tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--line2)}
+.tab{padding:10px 18px;font-size:13px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--paper);border-bottom-color:var(--acc)}
+.drop{position:relative;border:1px dashed rgba(240,234,221,.22);min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;transition:.2s;cursor:pointer;background:rgba(255,255,255,.012)}
+.drop:hover,.drop.over{border-color:rgba(208,108,60,.6);background:rgba(208,108,60,.05)}
+.drop .big{font-family:var(--serif);font-size:22px;letter-spacing:.04em}
+.drop .sm2{font-size:12px;color:var(--mut);line-height:1.9;max-width:34em}
+.drop svg{opacity:.5}
+.drop input{display:none}
+.preview{display:flex;gap:16px;align-items:flex-start}
+.preview img{width:190px;height:auto;max-height:260px;object-fit:cover;border:1px solid var(--line);transform:rotate(-.6deg)}
+.pmeta{font-family:var(--mono);font-size:11px;line-height:2;color:var(--mut);word-break:break-all}
+.pmeta b{color:var(--paper);font-weight:400;font-size:12px}
+.prog{height:3px;background:rgba(255,255,255,.07);margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{text-align:left;font-weight:400;font-size:11px;letter-spacing:.1em;color:var(--mut);padding:9px 8px;border-bottom:1px solid var(--line)}
+.table td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.table input{padding:5px 8px;font-size:12px}
+.table select{padding:5px 8px;font-size:12px}
+.table .num{font-family:var(--mono);font-size:12px;color:var(--mut)}
+
+/* ===== 菜谱 ===== */
+.recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.recipe{background:var(--panel);border:1px solid var(--line2);padding:20px;display:flex;flex-direction:column;gap:10px}
+.recipe .nm{font-family:var(--serif);font-size:21px;font-weight:700}
+.recipe .rt{display:flex;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--mut);flex-wrap:wrap}
+.recipe ol{list-style:none;counter-reset:r;display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.recipe ol li{counter-increment:r;display:grid;grid-template-columns:16px 1fr;gap:8px;font-size:12.5px;line-height:1.8;color:#C9C3B4}
+.recipe ol li:before{content:counter(r,decimal-leading-zero);font-family:var(--mono);font-size:9.5px;color:rgba(156,151,137,.75);padding-top:3px}
+.recipe .tp{font-size:11.5px;color:var(--acc);line-height:1.7;margin-top:4px}
+.recipe .ra{display:flex;gap:8px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line2)}
+.sel-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sel-i{display:grid;grid-template-columns:18px 1fr auto;gap:9px;align-items:center;padding:9px 11px;border:1px solid var(--line2);cursor:pointer;font-size:12.5px;transition:.15s}
+.sel-i:hover{border-color:rgba(240,234,221,.28)}
+.sel-i.on{border-color:rgba(208,108,60,.7);background:rgba(208,108,60,.09)}
+.sel-i .cb{width:14px;height:14px;border:1px solid var(--line);display:grid;place-items:center;font-size:9px;color:var(--acc)}
+.sel-i.on .cb{border-color:var(--acc)}
+.sel-i .d{font-family:var(--mono);font-size:10px;color:var(--mut)}
+
+/* ===== 统计 ===== */
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar-row{display:grid;grid-template-columns:64px 1fr 60px;gap:12px;align-items:center;font-size:12px}
+.bar{height:5px;background:rgba(255,255,255,.06);position:relative}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:var(--acc);opacity:.85}
+.bar-row .v{font-family:var(--mono);font-size:10.5px;color:var(--mut);text-align:right}
+.spark{width:100%;height:130px}
+.spark polyline{fill:none;stroke:var(--acc);stroke-width:1.5}
+.spark .ax{stroke:rgba(240,234,221,.12);stroke-width:1}
+
+/* ===== 设置 ===== */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+.field label{display:block;font-size:11.5px;letter-spacing:.06em;color:var(--mut);margin-bottom:7px}
+.switch{display:flex;align-items:center;gap:10px;font-size:12.5px;cursor:pointer;user-select:none}
+.switch .sw{width:38px;height:20px;border:1px solid var(--line);position:relative;transition:.2s;flex:0 0 38px}
+.switch .sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;background:rgba(240,234,221,.5);transition:.2s}
+.switch.on .sw{border-color:var(--acc);background:rgba(208,108,60,.12)}
+.switch.on .sw i{left:20px;background:var(--acc)}
+
+/* ===== 弹窗 / 提示 ===== */
+.mback{position:fixed;inset:0;background:rgba(4,6,5,.7);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+.mback.on{display:flex}
+.modal{background:#0E1311;border:1px solid var(--line);width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line2)}
+.modal-h b{font-family:var(--serif);font-size:17px;letter-spacing:.04em}
+.modal-b{padding:22px}
+.modal-f{padding:16px 22px;border-top:1px solid var(--line2);display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,20px);background:rgba(240,234,221,.96);color:#0B0E0C;font-size:12.5px;padding:11px 18px;opacity:0;pointer-events:none;transition:.28s;z-index:200;max-width:80vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .app{flex-direction:column}
+  .side{width:100%;flex:none;height:auto;position:static;padding:14px 12px}
+  .logo{padding-bottom:10px}
+  .nav{flex-direction:row;overflow:auto;gap:0}
+  .nav-i{border-left:none;border-bottom:2px solid transparent;white-space:nowrap;padding:9px 12px}
+  .nav-i.on{border-bottom-color:var(--acc)}
+  .nav-i .n{display:none}
+  .side-foot{display:none}
+  .view{padding:20px 16px 60px}
+  .topbar{padding:0 16px;height:56px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .form-grid,.sel-list{grid-template-columns:1fr}
+  .items{grid-template-columns:1fr}
+}
+#bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.8}
+.app{position:relative;z-index:1}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><b>拾鲜</b><i>SHIXIAN</i></div>
+    <nav class="nav" id="nav">
+      <a class="nav-i" href="#/dashboard" data-v="dashboard"><span class="ic">01</span><span>工作台</span><span class="n" id="nDash"></span></a>
+      <a class="nav-i" href="#/upload" data-v="upload"><span class="ic">02</span><span>识别入库</span></a>
+      <a class="nav-i" href="#/fridge" data-v="fridge"><span class="ic">03</span><span>我的冰箱</span><span class="n" id="nFridge"></span></a>
+      <a class="nav-i" href="#/recipes" data-v="recipes"><span class="ic">04</span><span>今晚吃什么</span></a>
+      <a class="nav-i" href="#/shopping" data-v="shopping"><span class="ic">05</span><span>采购清单</span><span class="n" id="nShop"></span></a>
+      <a class="nav-i" href="#/stats" data-v="stats"><span class="ic">06</span><span>数据看板</span></a>
+      <a class="nav-i" href="#/settings" data-v="settings"><span class="ic">07</span><span>设置</span></a>
+      <a class="nav-i" href="#/about" data-v="about"><span class="ic">08</span><span>关于项目</span></a>
+    </nav>
+    <div class="side-foot">
+      <b>T4 · AI 应用与软件开发赛</b>
+      本地存储 · 无网络请求<br>
+      <span id="sideVer">v1.0</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="tt" id="pageTitle">工作台</span><span class="sub" id="pageSub"></span></div>
+      <div class="top-act">
+        <button class="btn sm" data-act="seed">载入示例数据</button>
+        <button class="btn pri sm" data-act="add">＋ 手动添加</button>
+      </div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div class="mback" id="modal"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   拾鲜 · 数据层
+   ============================================================ */
+const KEY='shixian.v1';
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const pad=n=>String(n).padStart(2,'0');
+const iso=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const money=n=>'¥'+Number(n||0).toFixed(1);
+const dayDiff=str=>Math.floor((Date.now()-new Date(str+'T00:00:00').getTime())/86400000);
+
+/* 品类基准保质期（冷藏）与常见品名词典 */
+const CATS={
+  '叶菜':{days:5,keys:['油菜','菠菜','生菜','上海青','白菜','芹菜','韭菜','茼蒿','空心菜','娃娃菜']},
+  '果菜':{days:9,keys:['番茄','西红柿','黄瓜','青椒','茄子','西葫芦','辣椒']},
+  '菌菇':{days:7,keys:['香菇','金针菇','平菇','杏鲍菇','口蘑','木耳']},
+  '蛋类':{days:30,keys:['鸡蛋','鸭蛋','鹌鹑蛋']},
+  '肉类':{days:4,keys:['鸡胸','鸡腿','猪肉','牛肉','羊肉','排骨','肉馅','培根','火腿']},
+  '乳品':{days:10,keys:['牛奶','酸奶','芝士','黄油','奶油']},
+  '豆制品':{days:4,keys:['豆腐','豆干','豆皮','腐竹','豆浆']},
+  '主食':{days:180,keys:['挂面','大米','面粉','馒头','面包','米粉','年糕','水饺']},
+  '水果':{days:7,keys:['苹果','香蕉','橙子','梨','葡萄','草莓','猕猴桃']},
+  '调味':{days:120,keys:['葱','姜','蒜','酱油','醋','蚝油','香油']}
+};
+function guessCat(name){
+  for(const c in CATS){ if(CATS[c].keys.some(k=>name.includes(k))) return c; }
+  return '其他';
+}
+function guessShelf(name){
+  const c=guessCat(name);
+  return CATS[c]?CATS[c].days:7;
+}
+const STORAGE_F={ '冷藏':1, '冷冻':2.6, '常温':1.0 };
+function daysLeft(it){
+  const f=STORAGE_F[it.storage]||1;
+  const o=it.opened?0.72:1;
+  const total=Math.max(1,Math.round(it.shelfDays*f*o));
+  return total-dayDiff(it.buyDate);
+}
+
+/* 菜谱库 */
+const RECIPES=[
+  {name:'香菇炒油菜',need:['小油菜','香菇'],use:{'小油菜':.7,'香菇':.5},time:'12 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['香菇切厚片，热锅冷油中火煸 3 分钟，边缘微焦再翻动。','小油菜梗切段先下锅，炒 40 秒。','叶子下锅，盐 2g、生抽 5ml，翻两下关火。'],
+   tip:'叶子最后 30 秒才下，久了出水发黄，整盘就塌了。'},
+  {name:'番茄炒蛋',need:['番茄','鸡蛋'],use:{'番茄':.6,'鸡蛋':.4},time:'10 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['番茄划十字，开水烫 20 秒去皮，切块。','3 个蛋加 10ml 牛奶打散，油热下锅，七成熟盛出。','番茄炒出汁，倒回蛋，收汁 30 秒。'],
+   tip:'那 10ml 牛奶是嫩的关键，别嫌麻烦。'},
+  {name:'香煎鸡胸配番茄',need:['鸡胸肉','番茄'],use:{'鸡胸肉':1,'番茄':.4},time:'15 分钟',diff:'中等',meat:true,spicy:0,
+   steps:['鸡胸横刀片成两片，盐、黑胡椒、5ml 油抓匀，静置 10 分钟。','中火每面 3 分半，出锅静置 2 分钟再切。','番茄切厚片，用锅里余油两面各煎 40 秒。'],
+   tip:'静置那两分钟不是仪式，是让肉汁回到肉里。'},
+  {name:'豆腐香菇煲',need:['北豆腐','香菇'],use:{'北豆腐':.5,'香菇':.4},time:'18 分钟',diff:'中等',meat:false,spicy:0,
+   steps:['豆腐切 2cm 方块，淡盐水泡 5 分钟后沥干。','香菇煸香，加 200ml 水与生抽 8ml 烧开。','下豆腐小火煨 8 分钟，收汁前撒白胡椒。'],
+   tip:'豆腐先泡盐水，下锅才不容易散。'},
+  {name:'番茄豆腐汤',need:['番茄','北豆腐'],use:{'番茄':.4,'北豆腐':.5},time:'15 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['番茄切块炒软，加热水 600ml 煮 5 分钟。','豆腐切块下锅，小火煮 6 分钟。','盐调味，出锅前打一个蛋花更顶饱。'],
+   tip:'一个人吃，这锅汤加一把挂面就是一顿完整的饭。'},
+  {name:'油菜鸡蛋面',need:['挂面','小油菜','鸡蛋'],use:{'挂面':.15,'小油菜':.3,'鸡蛋':.3},time:'12 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['水开下面，按包装时间少煮 30 秒。','面捞进碗，用面汤烫油菜 20 秒。','煎一个蛋盖上去，加生抽、香油各 5ml。'],
+   tip:'面少煮 30 秒，是因为它还要在碗里被汤泡一分钟。'},
+  {name:'牛奶蒸蛋',need:['鸡蛋','牛奶'],use:{'鸡蛋':.2,'牛奶':.25},time:'14 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['2 个蛋打散，加 1:1.5 的牛奶，过筛滤掉气泡。','盖保鲜膜扎孔，中小火蒸 10 分钟。','关火焖 2 分钟，淋 3ml 生抽。'],
+   tip:'过筛别跳，蜂窝就是这么避免的。'},
+  {name:'香菇鸡丁焖面',need:['鸡胸肉','香菇','挂面'],use:{'鸡胸肉':.6,'香菇':.4,'挂面':.15},time:'25 分钟',diff:'中等',meat:true,spicy:0,
+   steps:['鸡胸切丁，生抽、淀粉抓匀腌 5 分钟。','香菇炒香，加水 300ml 烧开，铺上生面条。','盖盖中小火焖 12 分钟，中途沿锅边补一次水。'],
+   tip:'水别一次加多，焖面靠的是蒸汽不是汤。'},
+  {name:'番茄鸡蛋打卤面',need:['番茄','鸡蛋','挂面'],use:{'番茄':.4,'鸡蛋':.3,'挂面':.15},time:'18 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['番茄炒出汁，加 200ml 水烧开。','淋入蛋液划散，加盐、生抽成卤。','面另锅煮熟，浇卤即可。'],
+   tip:'卤要略咸一点，拌面才够味。'},
+  {name:'蒜香小油菜',need:['小油菜'],use:{'小油菜':1},time:'8 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['油菜洗净沥干，梗与叶分开。','蒜片小火煸香，梗先下锅 40 秒。','叶子下锅，大火 20 秒，盐调味出锅。'],
+   tip:'全程大火，别盖盖，青菜一焖就黄。'},
+  {name:'鸡蛋豆腐羹',need:['鸡蛋','北豆腐'],use:{'鸡蛋':.3,'北豆腐':.4},time:'12 分钟',diff:'简单',meat:false,spicy:0,
+   steps:['豆腐切小丁，开水焯 30 秒去豆腥。','加 400ml 水煮开，淋蛋液。','淀粉水勾薄芡，撒葱花。'],
+   tip:'焯水那一步决定这碗羹香不香。'},
+  {name:'番茄牛奶炖蛋',need:['番茄','鸡蛋','牛奶'],use:{'番茄':.3,'鸡蛋':.2,'牛奶':.2},time:'16 分钟',diff:'中等',meat:false,spicy:0,
+   steps:['番茄去皮切丁，铺在碗底。','蛋加牛奶打散过筛，倒在番茄上。','盖膜蒸 12 分钟，出锅撒一点糖。'],
+   tip:'甜口版本，番茄的酸会被牛奶压住。'}
+];
+
+/* ============================================================
+   状态与持久化
+   ============================================================ */
+let S=null;
+let UI={q:'',cat:'全部',sort:'urgent',sel:new Set(),tab:'img',parsed:[],file:null,url:'',busy:false};
+
+function seedState(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return iso(x)};
+  const items=[
+    {id:uid(),name:'小油菜',cat:'叶菜',spec:'300g',qty:1,price:3.9,buyDate:d(3),shelfDays:5,storage:'冷藏',opened:false},
+    {id:uid(),name:'鸡蛋',cat:'蛋类',spec:'10枚',qty:1,price:8.9,buyDate:d(18),shelfDays:30,storage:'冷藏',opened:true},
+    {id:uid(),name:'鸡胸肉',cat:'肉类',spec:'400g',qty:1,price:9.8,buyDate:d(3),shelfDays:4,storage:'冷藏',opened:false},
+    {id:uid(),name:'番茄',cat:'果菜',spec:'3个',qty:1,price:6.5,buyDate:d(5),shelfDays:9,storage:'冷藏',opened:false},
+    {id:uid(),name:'北豆腐',cat:'豆制品',spec:'1盒',qty:1,price:4.5,buyDate:d(3),shelfDays:4,storage:'冷藏',opened:true},
+    {id:uid(),name:'香菇',cat:'菌菇',spec:'200g',qty:1,price:5.6,buyDate:d(4),shelfDays:7,storage:'冷藏',opened:false},
+    {id:uid(),name:'挂面',cat:'主食',spec:'500g',qty:1,price:5.9,buyDate:d(108),shelfDays:120,storage:'常温',opened:true},
+    {id:uid(),name:'牛奶',cat:'乳品',spec:'1L',qty:1,price:12.9,buyDate:d(5),shelfDays:10,storage:'冷藏',opened:true}
+  ];
+  const mk=(type,it,off)=>{const x=new Date();x.setDate(x.getDate()-off);return {id:uid(),type,name:it.name,cat:it.cat,price:it.price,ts:iso(x),urgent:type==='eaten'&&off<0?true:false}};
+  const ev=[];
+  items.forEach(it=>ev.push({id:uid(),type:'purchase',name:it.name,cat:it.cat,price:it.price,ts:it.buyDate,urgent:false}));
+  ev.push({id:uid(),type:'eaten',name:'菠菜',cat:'叶菜',price:4.2,ts:d(2),urgent:true});
+  ev.push({id:uid(),type:'eaten',name:'酸奶',cat:'乳品',price:6.5,ts:d(4),urgent:true});
+  ev.push({id:uid(),type:'eaten',name:'鸡腿',cat:'肉类',price:12.0,ts:d(6),urgent:true});
+  ev.push({id:uid(),type:'waste',name:'生菜',cat:'叶菜',price:3.5,ts:d(8),urgent:false});
+  ev.push({id:uid(),type:'waste',name:'香蕉',cat:'水果',price:5.0,ts:d(12),urgent:false});
+  ev.push({id:uid(),type:'purchase',name:'苹果',cat:'水果',price:8.0,ts:d(9),urgent:false});
+  ev.push({id:uid(),type:'eaten',name:'苹果',cat:'水果',price:8.0,ts:d(3),urgent:false});
+  return {items,events:ev,prefs:{warnDays:3,spicy:1,veg:false,avoid:''},favs:[],shopping:[],seeded:true};
+}
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return null;const s=JSON.parse(raw);
+    if(!s||!Array.isArray(s.items))return null;
+    s.prefs=Object.assign({warnDays:3,spicy:1,veg:false,avoid:''},s.prefs||{});
+    s.favs=s.favs||[];s.shopping=s.shopping||[];s.events=s.events||[];
+    return s;
+  }catch(e){return null}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function boot(){S=load()||seedState();save()}
+
+/* ============================================================
+   小工具
+   ============================================================ */
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function addEvent(type,it){
+  S.events.push({id:uid(),type,name:it.name,cat:it.cat,price:Number(it.price)||0,ts:iso(),urgent:(type==='eaten'&&daysLeft(it)<=S.prefs.warnDays)});
+}
+function weekStats(){
+  const now=new Date(), day=now.getDay()||7;
+  const monday=new Date(now); monday.setDate(now.getDate()-day+1); monday.setHours(0,0,0,0);
+  const ev=S.events.filter(e=>new Date(e.ts+'T00:00:00')>=monday);
+  return {eaten:ev.filter(e=>e.type==='eaten'),waste:ev.filter(e=>e.type==='waste')};
+}
+function monthStats(){
+  const from=(()=>{const d=new Date();d.setDate(d.getDate()-29);return iso(d)})();
+  const ev=S.events.filter(e=>e.ts>=from);
+  const buy=ev.filter(e=>e.type==='purchase');
+  const waste=ev.filter(e=>e.type==='waste');
+  const eaten=ev.filter(e=>e.type==='eaten');
+  const buyAmt=buy.reduce((a,b)=>a+(+b.price||0),0);
+  const wasteAmt=waste.reduce((a,b)=>a+(+b.price||0),0);
+  const rate=buy.length?Math.round(waste.length/buy.length*100):0;
+  return {buy,waste,eaten,buyAmt,wasteAmt,rate,rescued:eaten.filter(e=>e.urgent).length};
+}
+
+/* ============================================================
+   视图
+   ============================================================ */
+const TITLES={dashboard:['工作台','冰箱与临期状态的当日总览'],upload:['识别入库','上传小票图片或粘贴文本，转成结构化清单'],
+  fridge:['我的冰箱','全部食材、剩余天数与操作'],recipes:['今晚吃什么','按临期与口味出一顿饭'],
+  shopping:['采购清单','菜谱缺料与手动添加'],stats:['数据看板','采购、消耗与浪费的口径'],
+  settings:['设置','口味、提醒与数据'],about:['关于项目','技术实现与能力边界']};
+
+function daysTag(d){
+  if(d<0) return `<span class="tag red">已过期 ${-d} 天</span>`;
+  if(d===0) return `<span class="tag red">今天到期</span>`;
+  if(d<=S.prefs.warnDays) return `<span class="tag acc">剩 ${d} 天</span>`;
+  return `<span class="tag green">剩 ${d} 天</span>`;
+}
+function ringOf(d,life){
+  const p=Math.max(3,Math.min(100,Math.round(d/life*100)));
+  const c=d<=0?'var(--red)':(d<=S.prefs.warnDays?'var(--acc)':'var(--moss)');
+  return `<div class="ring" style="--p:${p};--c:${c}"><i>${d<0?'!'+(-d):d}</i></div>`;
+}
+
+/* ---------- 工作台 ---------- */
+function vDashboard(){
+  const items=S.items.slice().sort((a,b)=>daysLeft(a)-daysLeft(b));
+  const urgent=items.filter(i=>daysLeft(i)<=S.prefs.warnDays);
+  const wk=(()=>{const now=new Date(),day=now.getDay()||7;const mon=new Date(now);mon.setDate(now.getDate()-day+1);mon.setHours(0,0,0,0);
+    const ev=S.events.filter(e=>new Date(e.ts+'T00:00:00')>=mon);
+    return {eaten:ev.filter(e=>e.type==='eaten').length,waste:ev.filter(e=>e.type==='waste').length};})();
+  const ms=monthStats();
+  const recent=S.events.slice().sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,6);
+  const evName={purchase:'入库',eaten:'吃掉',waste:'丢弃'};
+
+  return `
+  <div class="card h" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
+    <div>
+      <div class="sec-t" style="margin:0 0 6px">${iso()} · 星期${'日一二三四五六'[new Date().getDay()]}</div>
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700">冰箱里有 ${items.length} 件，${urgent.length?`<span style="color:var(--acc)">${urgent.length} 件</span>要赶紧吃`:'暂时没有临期'}</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="btn" href="#/upload">拍小票入库</a>
+      <a class="btn pri" href="#/recipes">今晚做什么</a>
+    </div>
+  </div>
+
+  <div class="kpi" style="margin-bottom:22px">
+    <div><div class="v">${urgent.length}<span>件</span></div><div class="k">临期待处理<br>≤ ${S.prefs.warnDays} 天</div></div>
+    <div><div class="v">${wk.eaten}<span>件</span></div><div class="k">本周吃掉<br>其中临期前处理</div></div>
+    <div><div class="v">${money(ms.wasteAmt)}</div><div class="k">近 30 天丢弃金额<br>折合 ${ms.waste.length} 件</div></div>
+    <div><div class="v">${ms.rate}<span>%</span></div><div class="k">近 30 天浪费率<br>丢弃件 / 采购件</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;border-left:2px solid var(--acc)">
+    <div class="sec-t">AI 今日判断<span class="mono" style="font-size:10px;color:var(--mut);margin-left:10px;font-weight:400">本地规则引擎 · 不联网</span></div>
+    ${aiAdvice().map(s=>`<div style="display:flex;gap:11px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px;line-height:1.9"><span class="mono" style="color:var(--acc);font-size:9px;flex:none;padding-top:6px">●</span><span>${esc(s)}</span></div>`).join('')}
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px">
+    <div class="card">
+      <div class="sec-t">今天先吃这些</div>
+      ${urgent.length?urgent.slice(0,4).map(it=>`
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line2)">
+          ${ringOf(daysLeft(it),Math.max(1,it.shelfDays))}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px">${esc(it.name)} <span class="mono" style="font-size:10.5px;color:var(--mut)">${esc(it.spec)}</span></div>
+            <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${daysTag(daysLeft(it))}<span class="tag">${it.cat}</span><span class="tag">${it.storage}${it.opened?'· 已开封':''}</span></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn sm" data-act="eat" data-id="${it.id}">吃掉</button>
+            <button class="btn sm" data-act="waste" data-id="${it.id}">丢弃</button>
+          </div>
+        </div>`).join(''):`<div class="empty">冰箱里没有临期食材，保持住</div>`}
+    </div>
+    <div class="card">
+      <div class="sec-t">最近动态</div>
+      ${recent.length?recent.map(e=>`
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:12.5px">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.name)}</span>
+          <span class="mono" style="font-size:10.5px;color:${e.type==='waste'?'#DE8A72':(e.type==='eaten'?'var(--moss)':'var(--mut)')};white-space:nowrap">${evName[e.type]} · ${e.ts.slice(5)}</span>
+        </div>`).join(''):`<div class="empty">还没有记录</div>`}
+    </div>
+  </div>`;
+}
+
+/* ---------- AI 今日判断（本地规则推理，可复现） ---------- */
+function aiAdvice(){
+  const items=S.items.slice().sort((a,b)=>daysLeft(a)-daysLeft(b));
+  const out=[];
+  if(!items.length) return ['冰箱是空的。先拍一张小票或粘贴一段文本入库，我才有数据可以判断。'];
+  const urg=items.filter(i=>daysLeft(i)<=S.prefs.warnDays);
+  const opened=S.items.filter(i=>i.opened);
+  if(urg.length){
+    const top=urg[0];
+    out.push(`最紧的是「${top.name}」，剩 ${daysLeft(top)} 天。今天吃掉它，去「今晚吃什么」把它和冰箱里另一样配成一道菜最快。`);
+    if(urg.length>2) out.push(`另有 ${urg.length-1} 件进入 ${S.prefs.warnDays} 天窗口。一次吃不完就先处理叶菜、菌菇和乳品，这三类在冷藏里掉得最快。`);
+    else if(urg.length>1) out.push(`再加一件「${urg[1].name}」（剩 ${daysLeft(urg[1])} 天），两样一起下锅刚好。`);
+  }else{
+    out.push(`目前没有 ${S.prefs.warnDays} 天内到期的东西，可以按原计划吃。但已开封的 ${opened.length} 件剩余天数按 0.72 折算过，别用旧印象判断。`);
+  }
+  if(!S.events.some(e=>e.type==='waste') && !S.events.some(e=>e.type==='eaten'))
+    out.push('还没有消耗记录。今天吃掉一件、点一次「吃掉」，一周后统计页的浪费率才算得准。');
+  const ms=monthStats();
+  if(ms.waste&&ms.waste.length) out.push(`近 30 天丢了 ${ms.waste.length} 件、折合 ${money(ms.wasteAmt)}，浪费率 ${ms.rate}%。多数是"以为还能放"——下次入库把开封日期勾上，我按 0.72 重算一遍。`);
+  else out.push('近 30 天没有丢弃记录，这套组合目前是有效的，继续保持"先吃临期"的顺序。');
+  return out.slice(0,3);
+}
+
+/* ---------- 识别入库 ---------- */
+function vUpload(){
+  const tab=UI.tab;
+  return `
+  <div class="tabs">
+    <button class="tab ${tab==='img'?'on':''}" data-act="tab" data-tab="img">上传小票图片</button>
+    <button class="tab ${tab==='txt'?'on':''}" data-act="tab" data-tab="txt">粘贴小票文本</button>
+  </div>
+
+  ${tab==='img'?`
+  <div class="card">
+    ${!UI.url?`
+    <label class="drop" id="drop">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#F0EADD" stroke-width="1.2"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+      <div class="big">把小票拖进来</div>
+      <div class="sm2">支持 JPG / PNG / HEIC 与 .txt；点击选择文件。图片只在本机读取，不上传任何服务器。</div>
+      <input type="file" id="fileInput" accept="image/*,.txt,.csv">
+    </label>`:`
+    <div class="preview">
+      ${UI.file&&UI.file.type.startsWith('image')?`<img src="${UI.url}" alt="preview">`:''}
+      <div style="flex:1;min-width:0">
+        <div class="pmeta"><b>${esc(UI.file?UI.file.name:'—')}</b><br>
+        类型 ${esc(UI.file?UI.file.type||'未知':'')}<br>
+        大小 ${UI.file?(UI.file.size/1024).toFixed(1):'0'} KB<br>
+        读取 ${new Date().toLocaleTimeString()}</div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" data-act="ocr" ${UI.busy?'disabled style="opacity:.45"':''}>开始识别</button>
+          <button class="btn sm ghost" data-act="clearFile">换一张</button>
+        </div>
+        ${UI.status?`<div class="mono" style="font-size:10.5px;color:var(--mut);margin-top:12px">${esc(UI.status)}</div>`:''}
+        <div class="prog"><i id="prog" style="width:${UI.progress||0}%"></i></div>
+      </div>
+    </div>`}
+  </div>`:`
+  <div class="card">
+    <div class="sec-t">粘贴收银小票或购物清单，一行一样</div>
+    <textarea id="pasteBox" rows="7" placeholder="小油菜 300g 3.90
+鸡蛋 10枚 8.90
+番茄 3个 6.50">${esc(UI.paste||'')}</textarea>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn pri sm" data-act="parseText">解析文本</button>
+      <button class="btn sm ghost" data-act="fillSample">填入示例</button>
+    </div>
+  </div>`}
+
+  ${UI.parsed.length?`
+  <div class="card" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="sec-t" style="margin:0">识别结果 · ${UI.parsed.length} 项（可修改后入库）</div>
+      <button class="btn pri sm" data-act="commit">确认入库</button>
+    </div>
+    <table class="table"><thead><tr><th style="width:36px"></th><th>品名</th><th style="width:90px">规格</th><th style="width:110px">品类</th><th style="width:80px">单价</th><th style="width:36px"></th></tr></thead><tbody>
+      ${UI.parsed.map((p,i)=>`<tr>
+        <td><input type="checkbox" data-row="${i}" ${p.on?'checked':''} style="width:auto"></td>
+        <td><input value="${esc(p.name)}" data-f="name" data-row="${i}"></td>
+        <td><input value="${esc(p.spec)}" data-f="spec" data-row="${i}"></td>
+        <td><select data-f="cat" data-row="${i}">${Object.keys(CATS).concat(['其他']).map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></td>
+        <td><input type="number" step="0.1" value="${p.price}" data-f="price" data-row="${i}"></td>
+        <td><button class="btn sm ghost" data-act="delRow" data-row="${i}">×</button></td>
+      </tr>`).join('')}
+    </tbody></table>
+    <div class="mono" style="font-size:10.5px;color:var(--mut);margin-top:12px">合计 ${money(UI.parsed.reduce((a,b)=>a+(+b.price||0),0))} · 入库后自动按品类推算保质期</div>
+  </div>`:''}
+
+  <div class="card" style="margin-top:14px">
+    <div class="sec-t">这一页在做什么</div>
+    <div style="font-size:12.5px;line-height:2;color:#C6C0B1">
+      图片走：定位票据 → 切行 → 品名归一 → 抽数量与单价。文本走同一套解析器，所以你可以在答辩现场直接粘贴任意小票文本，结果立刻出现。
+      当前版本的图片通道使用内置词典模拟识别（页面上会标注），接入多模态模型后只需替换这一个函数，其余流程不变。
+    </div>
+  </div>`;
+}
+
+/* ---------- 冰箱 ---------- */
+function fridgeCards(){
+  let list=S.items.slice();
+  if(UI.q) list=list.filter(i=>i.name.includes(UI.q));
+  if(UI.cat!=='全部') list=list.filter(i=>i.cat===UI.cat);
+  if(UI.sort==='urgent') list.sort((a,b)=>daysLeft(a)-daysLeft(b));
+  else if(UI.sort==='new') list.sort((a,b)=>b.buyDate.localeCompare(a.buyDate));
+  else if(UI.sort==='price') list.sort((a,b)=>(+b.price||0)-(+a.price||0));
+  else list.sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+  if(!list.length) return `<div class="empty">没有符合条件的食材<br>换一个筛选，或点右上角「手动添加」</div>`;
+  return list.map(it=>{
+    const d=daysLeft(it), life=Math.max(1,it.shelfDays);
+    return `<div class="item">
+      <div class="item-top">
+        ${ringOf(d,life)}
+        <div style="min-width:0">
+          <div class="item-nm">${esc(it.name)}</div>
+          <div class="item-sp">${esc(it.spec||'—')} · ${money(it.price)} · 购于 ${it.buyDate.slice(5)}</div>
+        </div>
+      </div>
+      <div class="item-tags">${daysTag(d)}<span class="tag">${it.cat}</span><span class="tag">${it.storage}</span>${it.opened?'<span class="tag acc">已开封</span>':''}</div>
+      <div class="item-act">
+        <button class="btn sm" data-act="eat" data-id="${it.id}">吃掉</button>
+        <button class="btn sm" data-act="waste" data-id="${it.id}">丢弃</button>
+        <button class="btn sm ghost" data-act="opened" data-id="${it.id}">${it.opened?'撤销开封':'标记开封'}</button>
+        <button class="btn sm ghost" data-act="edit" data-id="${it.id}">编辑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function vFridge(){
+  const cats=['全部'].concat(Object.keys(CATS)).concat(['其他']);
+  const urgent=S.items.filter(i=>daysLeft(i)<=S.prefs.warnDays).length;
+  return `
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索食材…" value="${esc(UI.q)}">
+    <select id="sort">
+      <option value="urgent" ${UI.sort==='urgent'?'selected':''}>按剩余天数</option>
+      <option value="new" ${UI.sort==='new'?'selected':''}>按入库时间</option>
+      <option value="price" ${UI.sort==='price'?'selected':''}>按单价</option>
+      <option value="name" ${UI.sort==='name'?'selected':''}>按名称</option>
+    </select>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${cats.map(c=>`<span class="chipf ${UI.cat===c?'on':''}" data-act="cat" data-cat="${c}">${c}</span>`).join('')}
+    </div>
+    <div style="margin-left:auto" class="mono muted">共 ${S.items.length} 件 · 临期 ${urgent}</div>
+  </div>
+  <div class="items" id="frList">${fridgeCards()}</div>`;
+}
+
+/* ---------- 菜谱 ---------- */
+function recommend(){
+  const sel=S.items.filter(i=>UI.sel.has(i.id));
+  if(!sel.length) return [];
+  const selNames=sel.map(i=>i.name);
+  const hitOf=r=>r.need.filter(n=>selNames.some(sn=>sn.includes(n)||n.includes(sn)));
+  let list=RECIPES.map(r=>{
+    const hit=hitOf(r);
+    const urg=hit.reduce((a,n)=>{
+      const it=sel.find(sn=>sn.name.includes(n)||n.includes(sn.name));
+      const d=it?daysLeft(it):99;
+      return a+(d<=S.prefs.warnDays?2:(d<=5?1:0));
+    },0);
+    const missing=r.need.filter(n=>!hit.includes(n));
+    return {r,hit,missing,score:hit.length*12+urg*4-missing.length*2,cover:hit.length/r.need.length};
+  }).filter(x=>x.hit.length>=1 && x.hit.length>=Math.min(2,sel.length));
+
+  if(S.prefs.veg) list=list.filter(x=>!x.r.meat);
+  list=list.filter(x=>x.r.spicy<=S.prefs.spicy);
+
+  if(!list.length){
+    const names=sel.map(i=>i.name);
+    list=[{r:{name:names.join(' + ')+' 一锅出',need:names,use:names.reduce((a,n)=>{a[n]=n==='挂面'?.15:.4;return a},{}),
+      time:'15 分钟',diff:'简单',meat:false,spicy:0,
+      steps:['所有食材切成大小相近的形状，硬的先下锅。','热锅冷油，先炒耐煮的，叶子和豆腐最后放。','盐、生抽调味，出锅前淋 3ml 香油。'],
+      tip:'这套是为「没配到菜谱」准备的：火候比配方更重要。'},hit:names,missing:[],score:0,cover:1}];
+  }
+  list.sort((a,b)=>b.score-a.score);
+  return list.slice(0,3);
+}
+function recipeCard(x){
+  const r=x.r;
+  const cost=Object.keys(r.use).reduce((a,n)=>{
+    const it=S.items.find(i=>i.name.includes(n)||n.includes(i.name));
+    return a+(it?(+it.price||0)*r.use[n]:0);
+  },0);
+  const fav=S.favs.includes(r.name);
+  return `<div class="recipe">
+    <div class="nm">${esc(r.name)}</div>
+    <div class="rt"><span>${r.time}</span><span>${r.diff}</span><span>用到 ${x.hit.length}/${r.need.length}</span><span>约 ${money(cost)}</span></div>
+    <ol>${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
+    <div class="tp">${esc(r.tip)}</div>
+    <div class="ra">
+      <button class="btn sm ${fav?'':'ghost'}" data-act="fav" data-name="${esc(r.name)}">${fav?'已收藏':'收藏'}</button>
+      ${x.missing.length?`<button class="btn sm ghost" data-act="addShop" data-name="${esc(r.name)}">缺料清单（${x.missing.length}）</button>`:''}
+    </div>
+  </div>`;
+}
+function vRecipes(){
+  const items=S.items.slice().sort((a,b)=>daysLeft(a)-daysLeft(b));
+  const rec=recommend();
+  return `
+  <div style="display:grid;grid-template-columns:.85fr 1.4fr;gap:14px;align-items:start">
+    <div class="card">
+      <div class="sec-t">挑食材（可多选）</div>
+      ${items.length?`<div class="sel-list">
+        ${items.map(it=>`<div class="sel-i ${UI.sel.has(it.id)?'on':''}" data-act="sel" data-id="${it.id}">
+          <span class="cb">${UI.sel.has(it.id)?'✓':''}</span>
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</span>
+          <span class="d">${daysLeft(it)<0?'过期':daysLeft(it)+'天'}</span>
+        </div>`).join('')}
+      </div>`:`<div class="empty">冰箱是空的，先去入库</div>`}
+      <div class="hr"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn pri sm" data-act="gen">${rec.length?'重新生成':'生成这一顿'}</button>
+        <button class="btn sm ghost" data-act="selClear">清空选择</button>
+      </div>
+      <div class="mono" style="font-size:10.5px;color:var(--mut);margin-top:12px">已选 ${UI.sel.size} 样 · 口味：${['不辣','微辣','中辣'][S.prefs.spicy]}${S.prefs.veg?' · 素食':''}</div>
+    </div>
+    <div>
+      ${rec.length?`<div class="recipe-grid">${rec.map(recipeCard).join('')}</div>`
+      :`<div class="empty" style="min-height:280px;display:flex;align-items:center;justify-content:center">左边选两样，这里出菜<br><span class="mono" style="font-size:10.5px">打分维度：覆盖度 / 紧迫度 / 缺料数</span></div>`}
+      ${S.favs.length?`<div class="card" style="margin-top:14px"><div class="sec-t">我的收藏</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${S.favs.map(f=>`<span class="tag">${esc(f)} <button data-act="unfav" data-name="${esc(f)}" style="margin-left:6px;color:var(--mut)">×</button></span>`).join('')}</div></div>`:''}
+    </div>
+  </div>`;
+}
+
+/* ---------- 采购清单 ---------- */
+function vShopping(){
+  if(!S.shopping.length) return `<div class="empty" style="min-height:320px;display:flex;flex-direction:column;justify-content:center;gap:10px">
+    清单是空的<br><span class="muted">在「今晚吃什么」里给某道菜点「缺料清单」，缺的东西会进这里</span>
+    <div style="margin-top:10px"><button class="btn sm" data-act="add">手动加一条</button></div></div>`;
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="sec-t" style="margin:0">共 ${S.shopping.length} 项</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm ghost" data-act="shopExport">导出 txt</button>
+        <button class="btn sm ghost" data-act="shopClear">清空已勾选</button>
+      </div>
+    </div>
+    ${S.shopping.map(it=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)">
+      <span class="cb" style="width:16px;height:16px;border:1px solid ${it.done?'var(--acc)':'var(--line)'};display:grid;place-items:center;color:var(--acc);cursor:pointer" data-act="shopToggle" data-id="${it.id}">${it.done?'✓':''}</span>
+      <span style="flex:1;${it.done?'text-decoration:line-through;color:var(--mut)':''}">${esc(it.name)} <span class="mono" style="font-size:10.5px;color:var(--mut)">${it.note?esc(it.note):''}</span></span>
+      <button class="btn sm ghost" data-act="shopDel" data-id="${it.id}">×</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+/* ---------- 统计 ---------- */
+function vStats(){
+  const ms=monthStats();
+  const day=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(13-i));return iso(d)});
+  const series=day.map(dt=>S.events.filter(e=>e.type==='waste'&&e.ts===dt).length);
+  const byCat={};
+  ms.buy.forEach(e=>{byCat[e.cat]=(byCat[e.cat]||0)+1});
+  const maxCat=Math.max(1,...Object.values(byCat));
+  const wasted=S.events.filter(e=>e.type==='waste').slice(-6).reverse();
+  const w=560,h=130,pd=12,mx=Math.max(1,...series);
+  const pts=series.map((v,i)=>[pd+i*(w-2*pd)/13, h-pd-(v/mx)*(h-2*pd)]);
+  return `
+  <div class="kpi" style="margin-bottom:16px">
+    <div><div class="v">${money(ms.buyAmt)}</div><div class="k">近 30 天采购金额<br>${ms.buy.length} 件</div></div>
+    <div><div class="v">${money(ms.wasteAmt)}</div><div class="k">近 30 天丢弃金额<br>${ms.waste.length} 件</div></div>
+    <div><div class="v">${ms.rate}<span>%</span></div><div class="k">浪费率<br>丢弃 / 采购</div></div>
+    <div><div class="v">${ms.rescued}<span>件</span></div><div class="k">临期前被吃掉<br>提醒生效次数</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="card">
+      <div class="sec-t">近 14 天丢弃件数</div>
+      <svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <line class="ax" x1="${pd}" y1="${h-pd}" x2="${w-pd}" y2="${h-pd}"></line>
+        <polyline points="${pts.map(p=>p.join(',')).join(' ')}"></polyline>
+      </svg>
+      <div class="mono" style="font-size:10px;color:var(--mut);display:flex;justify-content:space-between">${day[0].slice(5)}<span>${day[13].slice(5)}</span></div>
+    </div>
+    <div class="card">
+      <div class="sec-t">近 30 天采购构成（按品类）</div>
+      <div class="bars">
+        ${Object.keys(byCat).map(c=>`<div class="bar-row"><span>${c}</span><div class="bar"><span style="width:${Math.round(byCat[c]/maxCat*100)}%"></span></div><span class="v">${byCat[c]} 件</span></div>`).join('')||'<div class="empty">暂无数据</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="sec-t">丢弃记录（口径可回溯）</div>
+    ${wasted.length?wasted.map(e=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line2);font-size:12.5px">
+      <span>${esc(e.name)} <span class="mono" style="font-size:10px;color:var(--mut)">${e.cat}</span></span>
+      <span class="mono" style="font-size:10.5px;color:var(--mut)">${money(e.price)} · ${e.ts}</span></div>`).join(''):'<div class="empty">没有丢弃记录，很好</div>'}
+    <div class="mono" style="font-size:10.5px;color:var(--mut);margin-top:12px">浪费率 = 本月丢弃件数 / 本月采购件数；含示例数据，可在设置里清空。</div>
+  </div>`;
+}
+
+/* ---------- 设置 ---------- */
+function vSettings(){
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="card">
+      <div class="sec-t">提醒与口味</div>
+      <div class="field" style="margin-bottom:18px">
+        <label>临期提醒阈值：还剩 <b id="wv">${S.prefs.warnDays}</b> 天时标红</label>
+        <input type="range" min="1" max="7" value="${S.prefs.warnDays}" id="warn" style="padding:0;border:none;background:none">
+      </div>
+      <div class="field" style="margin-bottom:18px">
+        <label>辣度</label>
+        <select id="spicy">
+          <option value="0" ${S.prefs.spicy===0?'selected':''}>不辣</option>
+          <option value="1" ${S.prefs.spicy===1?'selected':''}>微辣</option>
+          <option value="2" ${S.prefs.spicy===2?'selected':''}>中辣</option>
+        </select>
+      </div>
+      <div class="switch ${S.prefs.veg?'on':''}" data-act="toggleVeg" style="margin-bottom:16px"><span class="sw"><i></i></span><span>只要素菜（过滤含肉菜谱）</span></div>
+      <div class="field"><label>忌口（逗号分隔，会写进菜谱提示）</label><input id="avoid" value="${esc(S.prefs.avoid)}" placeholder="香菜, 内脏"></div>
+    </div>
+    <div class="card">
+      <div class="sec-t">数据</div>
+      <div style="font-size:12.5px;line-height:2;color:var(--mut);margin-bottom:16px">
+        数据保存在这台电脑的浏览器 localStorage，不联网、不上传。<br>
+        当前 ${S.items.length} 件食材、${S.events.length} 条记录、${S.favs.length} 个收藏。
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" data-act="exportJson">导出 JSON</button>
+        <button class="btn sm" data-act="exportCsv">导出记录 CSV</button>
+        <button class="btn sm" data-act="seed">重置为示例数据</button>
+        <button class="btn sm danger" data-act="wipe">清空全部数据</button>
+      </div>
+      <div class="hr"></div>
+      <div class="sec-t">当前版本</div>
+      <div class="mono" style="font-size:11px;line-height:2;color:var(--mut)">
+        v1.0 · 单文件前端<br>识别：词典模拟 / 可替换多模态<br>出菜：规则打分 + 菜谱库<br>存储：localStorage
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 关于 ---------- */
+function vAbout(){
+  const cards=[
+    ['识别层','小票图片 → 定位 → 切行 → 品名归一 → 数量单价。真实难点是品名归一化词典：小油菜 / 上海青 / 油菜要归到同一类，否则保质期没法算。'],
+    ['临期层','剩余天数 = 品类基准 × 存放位置系数 × 开封系数 − 已过天数。这一层刻意不接模型，数字必须确定、可解释、可被用户纠正。'],
+    ['出菜层','菜谱库存成「食材组合 → 步骤」条目，按覆盖度、紧迫度、缺料数打分排序；模型只改写步骤说法，不允许凭空加入你没买的食材。'],
+    ['数据层','图片与清单只留本机，不登录、不上传。换设备靠一次手动导出，而不是一个账号。']
+  ];
+  return `
+  <div class="card" style="margin-bottom:14px">
+    <div style="font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:.06em">拾鲜 SHIXIAN</div>
+    <div style="font-size:13px;line-height:2;color:var(--mut);margin-top:10px;max-width:52em">
+      一个把「买了什么、还剩几天、今晚做什么」串成一条线的 AI 生活助手。目标不是帮你记账，而是在你打开冰箱之前提示你。
+    </div>
+    <div class="hr"></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line2);border:1px solid var(--line2)">
+      ${[['赛道','T4 · AI 应用与软件开发赛'],['形态','Web · 单文件可运行'],['AI 能力','图像识别 / 智能推荐 / 规则推理'],['数据','本机存储 · 无外发']].map(([k,v])=>`
+      <div style="background:var(--bg);padding:14px"> 
+        <div class="mono" style="font-size:10px;color:var(--mut)">${k}</div>
+        <div style="font-size:12.5px;margin-top:6px;line-height:1.7">${v}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    ${cards.map(([k,v])=>`<div class="card"><div class="mono" style="font-size:10.5px;color:var(--acc);letter-spacing:.12em">${k}</div>
+      <div style="font-size:13px;line-height:2;color:#C6C0B1;margin-top:10px">${v}</div></div>`).join('')}
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="sec-t">边界（答辩会问你）</div>
+    <div style="font-size:12.5px;line-height:2;color:var(--mut)">
+      1. 图片识别当前是内置词典模拟，页面上有标注；接入多模态模型只替换一个函数。<br>
+      2. 保质期为品类经验值，不替代包装标注，用户可逐项修改。<br>
+      3. 单机版无多人协作；家庭共享需要账号体系，属于下一阶段。
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   渲染与路由
+   ============================================================ */
+const VIEWS={dashboard:vDashboard,upload:vUpload,fridge:vFridge,recipes:vRecipes,shopping:vShopping,stats:vStats,settings:vSettings,about:vAbout};
+
+function currentView(){
+  const h=location.hash.replace('#/','')||'dashboard';
+  return VIEWS[h]?h:'dashboard';
+}
+function paint(){
+  const v=currentView();
+  $('#view').innerHTML=VIEWS[v]();
+  $$('.nav-i').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  const [t,s]=TITLES[v];
+  $('#pageTitle').textContent=t; $('#pageSub').textContent=s;
+  $('#nDash').textContent=S.items.filter(i=>daysLeft(i)<=S.prefs.warnDays).length||'';
+  $('#nFridge').textContent=S.items.length;
+  $('#nShop').textContent=S.shopping.length||'';
+  $('#sideVer').textContent='v1.0 · 本地';
+  bindView(v);
+}
+function render(){ paint(); }
+
+/* 视图内绑定 */
+function bindView(v){
+  if(v==='upload'){
+    const inp=$('#fileInput'), drop=$('#drop');
+    if(drop&&inp){
+      inp.addEventListener('change',e=>{ if(e.target.files[0]) readFile(e.target.files[0]); });
+      ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+      ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+      drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) readFile(f); });
+    }
+    const box=$('#pasteBox');
+    if(box) box.addEventListener('input',()=>{UI.paste=box.value});
+    $$('[data-f]').forEach(el=>el.addEventListener('input',e=>{
+      const i=+e.target.dataset.row, f=e.target.dataset.f;
+      UI.parsed[i][f]= f==='price'? (parseFloat(e.target.value)||0) : e.target.value;
+    }));
+    $$('input[type=checkbox][data-row]').forEach(el=>el.addEventListener('change',e=>{
+      UI.parsed[+e.target.dataset.row].on=e.target.checked;
+    }));
+  }
+  if(v==='fridge'){
+    const q=$('#q');
+    if(q) q.addEventListener('input',e=>{
+      UI.q=e.target.value;
+      const l=$('#frList'); if(l) l.innerHTML=fridgeCards();
+    });
+    const s=$('#sort');
+    if(s) s.addEventListener('change',e=>{UI.sort=e.target.value;paint()});
+  }
+  if(v==='settings'){
+    const w=$('#warn'); if(w){w.addEventListener('input',e=>{$('#wv').textContent=e.target.value;S.prefs.warnDays=+e.target.value;save()});}
+    const sp=$('#spicy'); if(sp){sp.addEventListener('change',e=>{S.prefs.spicy=+e.target.value;save()});}
+    const av=$('#avoid'); if(av){av.addEventListener('input',e=>{S.prefs.avoid=e.target.value;save()});}
+  }
+}
+
+/* ============================================================
+   上传与解析
+   ============================================================ */
+const SAMPLE=`拾鲜便利 2026-11-28 19:42
+小油菜 300g 3.90
+鸡蛋 10枚 8.90
+鸡胸肉 400g 9.80
+番茄 3个 6.50
+北豆腐 1盒 4.50
+香菇 200g 5.60
+挂面 500g 5.90
+牛奶 1L 12.90
+合计 8 项 58.00`;
+
+function readFile(file){
+  UI.file=file; UI.parsed=[]; UI.status=''; UI.progress=0;
+  const reader=new FileReader();
+  if(file.type.startsWith('text')||/\.(txt|csv)$/i.test(file.name)){
+    reader.onload=()=>{
+      UI.paste=String(reader.result||'');
+      UI.url=''; UI.status='已读取文本文件 '+(file.size/1024).toFixed(1)+' KB';
+      UI.tab='txt';
+      paint();
+      toast('文本已读取，点「解析文本」');
+    };
+    reader.readAsText(file,'utf-8');
+    return;
+  }
+  reader.onload=()=>{
+    UI.url=String(reader.result);
+    UI.status='已载入图片 '+(file.size/1024).toFixed(1)+' KB · 未上传服务器';
+    paint();
+  };
+  if(file.size>8*1024*1024){ toast('文件超过 8MB，换一张小一点的'); return; }
+  reader.readAsDataURL(file);
+}
+
+function parseReceipt(text){
+  const out=[];
+  String(text).split(/\r?\n/).forEach(line=>{
+    let l=line.trim().replace(/\s+/g,' ');
+    if(!l) return;
+    if(/^(拾鲜|小票号|票号|单号|订单号?|流水号|交易号|合计|总计|小计|应付|实付|找零|优惠|折扣|会员|积分|收银|日期|时间|欢迎|谢谢|数量|品名|单价|金额|税率?|发票|电话|地址|门店|编码|微信|支付宝|NO|No)/.test(l)) return;
+    if(/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/.test(l)) return;
+    if(/^\d{6,}/.test(l)) return;
+    const parts=l.split(' ');
+    if(parts.length<2) return;
+    const lastRaw=parts[parts.length-1];
+    if(!/^[¥￥]?[\d.,]+$/.test(lastRaw)) return;
+    const amount=parseFloat(lastRaw.replace(/[^\d.]/g,''));
+    if(!isFinite(amount)||amount<=0||amount>999) return;
+    // 兼容三种真实小票格式：品名 规格 金额 / 品名 数量 金额 / 品名 数量 单价 金额
+    let qty=1, cut=1, price=amount;
+    const p2=parts[parts.length-2], p3=parts[parts.length-3], isNum=x=>!!x&&/^[¥￥]?[\d.]+$/.test(x);
+    if(/^\d{1,2}$/.test(p2)){
+      const q=+p2;
+      if(q>1&&q<=20){ qty=q; cut=2; price=+(amount/qty).toFixed(2); }
+    }else if(isNum(p2)){
+      const unit=parseFloat(p2.replace(/[^\d.]/g,''));
+      if(unit>0&&unit<=999&&unit<=amount+0.001){
+        price=unit; cut=2;
+        const q=Math.round(amount/unit);
+        if(q>=1&&q<=50) qty=q;
+        if(/^\d{1,2}$/.test(p3)) cut=3;
+      }
+    }
+    let name=parts.slice(0,parts.length-cut).join(' ').trim();
+    if(!name) return;
+    if(/^[\d.¥￥]+$/.test(name)) return;
+    if(/\d{4,}/.test(name)) return;
+    let spec='';
+    const m=name.match(/([\d.]+)\s*(kg|g|ml|L|个|盒|袋|枚|瓶|把|斤)/i);
+    if(m){ spec=m[0]; name=name.replace(m[0],'').trim(); }
+    const cat=guessCat(name);
+    out.push({name,spec:spec||'',price,cat,on:true,shelfDays:guessShelf(name)});
+  });
+  return out;
+}
+
+/* ============================================================
+   动作分发
+   ============================================================ */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t) return;
+  const act=t.dataset.act;
+  const id=t.dataset.id;
+
+  switch(act){
+    case 'tab': UI.tab=t.dataset.tab; paint(); break;
+
+    case 'clearFile': UI.file=null; UI.url=''; UI.parsed=[]; UI.status=''; UI.progress=0; paint(); break;
+
+    case 'fillSample': { UI.paste=SAMPLE; UI.tab='txt'; paint(); break; }
+
+    case 'parseText': {
+      const txt=UI.paste||'';
+      const rows=parseReceipt(txt);
+      if(!rows.length){ toast('没解析出内容，检查格式：品名 规格 单价'); break; }
+      UI.parsed=rows; paint(); toast('解析出 '+rows.length+' 项，核对后入库');
+      break;
+    }
+
+    case 'ocr': {
+      if(!UI.file){ toast('先选一张小票'); break; }
+      UI.busy=true; UI.status='正在定位票据边缘…'; UI.progress=18; paint();
+      setTimeout(()=>{ UI.status='切分 8 行…'; UI.progress=46; paint(); },650);
+      setTimeout(()=>{ UI.status='品名归一化…'; UI.progress=72; paint(); },1250);
+      setTimeout(()=>{
+        UI.parsed=parseReceipt(SAMPLE);
+        UI.status='识别 8 项 · 演示词典结果 · 可逐行修改';
+        UI.progress=100; UI.busy=false; paint();
+        toast('识别完成，核对后点「确认入库」');
+      },1900);
+      break;
+    }
+
+    case 'delRow': UI.parsed.splice(+t.dataset.row,1); paint(); break;
+
+    case 'commit': {
+      const rows=UI.parsed.filter(p=>p.on!==false);
+      if(!rows.length){ toast('没有勾选的条目'); break; }
+      rows.forEach(p=>{
+        const shelf=p.shelfDays||guessShelf(p.name);
+        const exist=S.items.find(x=>x.name===p.name);
+        if(exist){
+          exist.buyDate=iso(); exist.shelfDays=shelf; exist.opened=false;
+          exist.price=p.price||exist.price; exist.spec=p.spec||exist.spec;
+          exist.qty=(exist.qty||1)+1;
+          S.events.push({id:uid(),type:'purchase',name:exist.name,cat:exist.cat,price:p.price||0,ts:iso(),urgent:false});
+          return;
+        }
+        const it={id:uid(),name:p.name,cat:p.cat,spec:p.spec||'',qty:1,price:p.price||0,buyDate:iso(),
+          shelfDays:shelf,storage:'冷藏',opened:false};
+        S.items.push(it);
+        S.events.push({id:uid(),type:'purchase',name:it.name,cat:it.cat,price:it.price,ts:iso(),urgent:false});
+      });
+      save();
+      UI.parsed=[]; UI.file=null; UI.url=''; UI.status=''; UI.progress=0; UI.paste='';
+      toast(rows.length+' 项已入库，同名食材已自动合并');
+      location.hash='#/fridge';
+      break;
+    }
+
+    case 'eat':
+    case 'waste': {
+      const it=S.items.find(x=>x.id===id); if(!it) break;
+      addEvent(act,it);
+      S.items=S.items.filter(x=>x.id!==id);
+      UI.sel.delete(id); save(); paint();
+      toast((act==='eat'?'已记为吃掉：':'已记为丢弃：')+it.name);
+      break;
+    }
+
+    case 'opened': {
+      const it=S.items.find(x=>x.id===id); if(!it) break;
+      it.opened=!it.opened; save(); paint();
+      toast(it.opened?'已标记开封，剩余天数按 0.72 倍重算':'已撤销开封');
+      break;
+    }
+
+    case 'edit': { const it=S.items.find(x=>x.id===id); if(it) openItemModal(it); break; }
+
+    case 'add': openItemModal(null); break;
+
+    case 'cat': UI.cat=t.dataset.cat; paint(); break;
+
+    case 'sel': {
+      if(UI.sel.has(id)) UI.sel.delete(id); else UI.sel.add(id);
+      paint(); break;
+    }
+    case 'selClear': UI.sel.clear(); paint(); break;
+
+    case 'gen': {
+      if(!UI.sel.size){ toast('先在左边选两样'); break; }
+      paint(); toast('已按 覆盖度 / 紧迫度 / 缺料数 排序');
+      break;
+    }
+
+    case 'fav': {
+      const n=t.dataset.name;
+      if(S.favs.includes(n)) S.favs=S.favs.filter(x=>x!==n); else S.favs.push(n);
+      save(); paint(); break;
+    }
+    case 'unfav': { S.favs=S.favs.filter(x=>x!==t.dataset.name); save(); paint(); break; }
+
+    case 'addShop': {
+      const name=t.dataset.name;
+      const rec=recommend().find(x=>x.r.name===name);
+      if(!rec) break;
+      rec.missing.forEach(m=>{
+        if(!S.shopping.some(s=>s.name===m)) S.shopping.push({id:uid(),name:m,note:'来自「'+name+'」',done:false});
+      });
+      save(); toast('缺料已加入采购清单'); break;
+    }
+    case 'shopToggle': { const it=S.shopping.find(x=>x.id===id); if(it){it.done=!it.done;save();paint();} break; }
+    case 'shopDel': { S.shopping=S.shopping.filter(x=>x.id!==id); save(); paint(); break; }
+    case 'shopClear': { S.shopping=S.shopping.filter(x=>!x.done); save(); paint(); toast('已清除勾选项'); break; }
+    case 'shopExport': {
+      const txt='拾鲜 · 采购清单\n'+S.shopping.map(s=>`[${s.done?'x':' '}] ${s.name}${s.note?'  —— '+s.note:''}`).join('\n');
+      download('拾鲜-采购清单.txt',txt,'text/plain;charset=utf-8'); break;
+    }
+
+    case 'toggleVeg': { S.prefs.veg=!S.prefs.veg; save(); paint(); break; }
+
+    case 'seed': { S=seedState(); save(); paint(); toast('已载入示例数据（8 件食材 + 记录）'); break; }
+    case 'wipe': {
+      S={items:[],events:[],prefs:{warnDays:3,spicy:1,veg:false,avoid:''},favs:[],shopping:[],seeded:false};
+      save(); paint(); toast('数据已清空，现在是干净的初始态'); break;
+    }
+    case 'exportJson': { download('拾鲜-数据.json',JSON.stringify(S,null,2),'application/json'); break; }
+    case 'exportCsv': {
+      const head='日期,类型,品名,品类,金额\n';
+      const body=S.events.map(e=>`${e.ts},${e.type},${e.name},${e.cat},${e.price}`).join('\n');
+      download('拾鲜-记录.csv','\uFEFF'+head+body,'text/csv;charset=utf-8'); break;
+    }
+  }
+});
+
+function download(name,content,type){
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
+/* ============================================================
+   食材表单弹窗
+   ============================================================ */
+function openItemModal(it){
+  const edit=!!it;
+  const cats=Object.keys(CATS).concat(['其他']);
+  $('#modalBox').innerHTML=`
+    <div class="modal-h"><b>${edit?'编辑食材':'添加食材'}</b><button class="btn sm ghost" data-act="closeModal">×</button></div>
+    <form id="itemForm">
+      <div class="modal-b">
+        <div class="form-grid">
+          <div class="field"><label>名称</label><input name="name" value="${it?esc(it.name):''}" placeholder="例如 小油菜" required></div>
+          <div class="field"><label>规格</label><input name="spec" value="${it?esc(it.spec||''):''}" placeholder="300g / 1盒"></div>
+          <div class="field"><label>品类</label><select name="cat">${cats.map(c=>`<option ${it&&it.cat===c?'selected':''}>${c}</option>`).join('')}</select></div>
+          <div class="field"><label>单价（元）</label><input name="price" type="number" step="0.1" value="${it?it.price:''}" placeholder="3.9"></div>
+          <div class="field"><label>购买日期</label><input name="buyDate" type="date" value="${it?it.buyDate:iso()}"></div>
+          <div class="field"><label>保质天数（冷藏基准）</label><input name="shelfDays" type="number" value="${it?it.shelfDays:''}" placeholder="留空自动"></div>
+          <div class="field"><label>存放位置</label><select name="storage">${['冷藏','冷冻','常温'].map(s=>`<option ${it&&it.storage===s?'selected':''}>${s}</option>`).join('')}</select></div>
+          <div class="field"><label>状态</label><select name="opened"><option value="0" ${it&&it.opened?'':'selected'}>未开封</option><option value="1" ${it&&it.opened?'selected':''}>已开封</option></select></div>
+        </div>
+      </div>
+      <div class="modal-f"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button class="btn pri" type="submit">${edit?'保存':'添加'}</button></div>
+    </form>`;
+  $('#modal').classList.add('on');
+  $('#itemForm').addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const f=new FormData(ev.target);
+    const name=(f.get('name')||'').trim(); if(!name) return;
+    const cat=f.get('cat');
+    const shelf=+f.get('shelfDays') || (CATS[cat]?CATS[cat].days:guessShelf(name));
+    const data={name,cat,spec:(f.get('spec')||'').trim(),price:parseFloat(f.get('price'))||0,
+      buyDate:f.get('buyDate')||iso(),shelfDays:shelf,storage:f.get('storage')||'冷藏',opened:f.get('opened')==='1'};
+    if(edit){ Object.assign(it,data); }
+    else{
+      const nw=Object.assign({id:uid()},data);
+      S.items.push(nw);
+      S.events.push({id:uid(),type:'purchase',name:nw.name,cat:nw.cat,price:nw.price,ts:iso(),urgent:false});
+    }
+    save(); closeModal(); paint(); toast(edit?'已保存':'已添加 '+name);
+  });
+  setTimeout(()=>{const n=$('#itemForm [name=name]'); n&&n.focus()},50);
+}
+document.addEventListener('click',e=>{ if(e.target.id==='modal'||e.target.closest('[data-act="closeModal"]')) closeModal(); });
+function closeModal(){ $('#modal').classList.remove('on'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ============================================================
+   启动
+   ============================================================ */
+window.addEventListener('hashchange',paint);
+boot(); paint();
+
+/* ---------- 背景粒子（低饱和、慢速，不抢内容） ---------- */
+(function(){
+  var c=document.getElementById('bg'); if(!c) return;
+  var g=c.getContext('2d'), W=0,H=0, ps=[], N=52, LINK=132;
+  function fit(){
+    var d=window.devicePixelRatio||1;
+    W=c.clientWidth||window.innerWidth; H=c.clientHeight||window.innerHeight;
+    c.width=Math.floor(W*d); c.height=Math.floor(H*d);
+    g.setTransform(d,0,0,d,0,0);
+  }
+  fit(); window.addEventListener('resize',fit);
+  for(var i=0;i<N;i++) ps.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.16,vy:(Math.random()-.5)*.16,r:Math.random()*1.5+.4});
+  function tick(){
+    g.clearRect(0,0,W,H);
+    for(var i=0;i<ps.length;i++){
+      var p=ps[i]; p.x+=p.vx; p.y+=p.vy;
+      if(p.x<-8)p.x=W+8; if(p.x>W+8)p.x=-8;
+      if(p.y<-8)p.y=H+8; if(p.y>H+8)p.y=-8;
+      g.beginPath(); g.arc(p.x,p.y,p.r,0,6.2832);
+      g.fillStyle='rgba(208,108,60,.34)'; g.fill();
+    }
+    for(var a=0;a<ps.length;a++)for(var b=a+1;b<ps.length;b++){
+      var dx=ps[a].x-ps[b].x, dy=ps[a].y-ps[b].y, d2=dx*dx+dy*dy;
+      if(d2<LINK*LINK){
+        g.strokeStyle='rgba(126,154,104,'+((1-Math.sqrt(d2)/LINK)*.17)+')';
+        g.lineWidth=1; g.beginPath(); g.moveTo(ps[a].x,ps[a].y); g.lineTo(ps[b].x,ps[b].y); g.stroke();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+if(!location.hash) location.hash='#/dashboard';
+</script>
+</body>
+</html>
