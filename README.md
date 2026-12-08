@@ -6,13 +6,6 @@
 电子信息工程学院第二届计算机综合实践挑战赛 · T4「AI + 生活」赛道
 作者：刘文钦（计算机科学与技术 24 级 04 班）
 
-<p>
-  <img alt="static" src="https://img.shields.io/badge/build-none%20(static)-brightgreen">
-  <img alt="deps" src="https://img.shields.io/badge/dependencies-0-blue">
-  <img alt="size" src="https://img.shields.io/badge/index.html-71%20KB-lightgrey">
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
-</p>
-
 ## 在线体验
 
 👉 **https://n52070296-dotcom.github.io/shixian-ai-fridge/**
